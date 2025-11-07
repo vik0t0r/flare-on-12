@@ -1,0 +1,67 @@
+// ============================================================================
+//  dump_loop.x64dbg
+//  - Break at 0x140001482, set RCX = i (0..9999) // address of function loadPEfromResources
+//  - Break at 0x140001666, read RDX (buf), R9 (size) // address at which decompression function is called (we retrieve here the destination buffer address and then dump after the call)
+//  - savemem "C:\...\{u:i}.dll", RDX .. RDX+R9
+//  - Restart between iterations
+// ============================================================================
+
+// --- CONFIG (numeric-only) ---
+FUNC_ENTRY = 0x140001482
+CHECK_ADDR = 0x140001666
+START = 0
+END   = 270F // remember that x64dbg works with hex by default: 0x207F = 9999 in decimal.
+
+// for running the script you need to have only entry point breakpoint enabled, and run it from there
+// -----------------------------
+
+i = START
+// clean & set bps
+bc
+bp FUNC_ENTRY
+bp CHECK_ADDR
+stop
+
+loop_start:
+    // restart target
+    //stop
+    init "Z:\\t\10000.exe" // path to executable
+
+wait_func_entry:
+    g // g = go / continue
+    cmp rip, FUNC_ENTRY
+    jne wait_func_entry
+
+    // overwrite first arg (RCX) with short i (zero-extended)
+    mov rcx, i
+    log "iter {u:i}: set RCX={u:rcx} at {a:rip}"
+    
+
+wait_check_addr:
+    g
+    cmp rip, CHECK_ADDR
+    jne wait_check_addr
+
+    // capture buffer pointer/size before call
+    size=r9      // size
+    bfrPtr=rdx     // ptr
+    log "break {a:CHECK_ADDR}: size={u:size} ptr={p:bfrPtr}"
+
+
+    // step over 
+    sto
+
+    // ---- DUMP ----
+    // Update the path below to your output folder:
+    // The {u:i} is the iteration number in unsigned decimal.
+    savedata "C:\\output\\{u:i}.dll", bfrPtr, size
+    log "dumped {u:size} bytes from {p:bfrPtr} -> C:\\output\\{u:i}.dll"
+
+    // next iteration
+    stop
+    i = i + 1
+    cmp i, END
+    jle loop_start
+
+done:
+    log "=== DONE 0..{u:END} ==="
