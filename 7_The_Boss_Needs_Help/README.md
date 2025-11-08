@@ -1,5 +1,5 @@
 # The Boss Needs Help
-- [hopeanddreams.exe.gzf](hopeanddreams.exe.gzf): Ghidra file ready to import.
+[hopeanddreams.exe.gzf](hopeanddreams.exe.gzf): Ghidra file ready to import.
 
 To be fair, I have almost forgotten how I did solve this.
 
